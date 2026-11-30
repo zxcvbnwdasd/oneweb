@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>治具管理系统</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;font-family:"Microsoft YaHei",sans-serif;}
+  body{background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);min-height:100vh;display:flex;}
+  .login-wrap{margin:auto;width:420px;background:#fff;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.3);padding:40px;}
+  .login-wrap h2{text-align:center;color:#333;margin-bottom:30px;font-size:24px;}
+  .form-group{margin-bottom:20px;}
+  .form-group label{display:block;margin-bottom:6px;color:#555;font-size:14px;}
+  .form-group input,.form-group select{width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:6px;font-size:14px;transition:border-color .2s;}
+  .form-group input:focus{outline:none;border-color:#667eea;}
+  .btn{width:100%;padding:12px;border:none;border-radius:6px;background:#667eea;color:#fff;font-size:15px;cursor:pointer;transition:background .2s;}
+  .btn:hover{background:#5568d3;}
+  .btn-secondary{background:#f0f0f0;color:#555;margin-top:10px;}
+  .btn-secondary:hover{background:#e4e4e4;}
+  .btn-small{width:auto;padding:6px 14px;font-size:13px;display:inline-block;margin-bottom:15px;}
+  .btn-danger{background:#e74c3c;color:#fff;margin-left:10px;}
+  .btn-danger:hover{background:#c0392b;}
+  .btn-success{background:#27ae60;color:#fff;}
+  .btn-success:hover{background:#219a52;}
+  .link-row{text-align:center;margin-top:20px;}
+  .link-row a{color:#667eea;text-decoration:none;font-size:14px;margin:0 10px;cursor:pointer;}
+  .link-row a:hover{text-decoration:underline;}
+  .msg{text-align:center;margin-top:12px;font-size:13px;min-height:18px;}
+  .msg.error{color:#e74c3c;}.msg.success{color:#27ae60;}
+  .app-layout{display:none;width:100%;min-height:100vh;background:#f4f6f9;}
+  .sidebar{width:220px;background:#2c3e50;color:#fff;padding:20px 0;position:fixed;top:0;left:0;bottom:0;overflow-y:auto;}
+  .sidebar .user-info{padding:0 20px 20px;border-bottom:1px solid #34495e;margin-bottom:10px;}
+  .sidebar .user-info .role{font-size:12px;color:#95a5a6;}
+  .sidebar .menu-item{display:block;padding:12px 20px;color:#ecf0f1;cursor:pointer;font-size:14px;transition:background .2s;border-left:3px solid transparent;}
+  .sidebar .menu-item:hover{background:#34495e;}
+  .sidebar .menu-item.active{background:#34495e;border-left-color:#667eea;}
+  .sidebar .menu-item .perm-badge{display:inline-block;font-size:10px;padding:1px 6px;border-radius:10px;margin-left:6px;}
+  .perm-badge.view{background:#3498db;color:#fff;}.perm-badge.edit{background:#27ae60;color:#fff;}.perm-badge.none{background:#7f8c8d;color:#fff;}
+  .badge-pending{background:#e67e22;color:#fff;font-size:11px;padding:2px 6px;border-radius:8px;margin-left:5px;}
+  .sidebar .logout{position:absolute;bottom:20px;left:20px;right:20px;}
+  .content{margin-left:220px;padding:30px;min-height:100vh;}
+  .content h2{color:#2c3e50;margin-bottom:20px;padding-bottom:10px;border-bottom:2px solid #667eea;}
+  .content h3{color:#2c3e50;margin:25px 0 12px;font-size:16px;}
+  .welcome-box{text-align:center;padding:100px 20px;color:#7f8c8d;}
+  .welcome-box h3{color:#2c3e50;margin-bottom:10px;font-size:22px;}
+  .tip-bar{background:#fff3cd;border:1px solid #ffeaa7;color:#856404;padding:10px 15px;border-radius:6px;margin-bottom:15px;font-size:13px;}
+  .tip-bar button{margin-left:10px;background:#e67e22;color:#fff;border:none;padding:4px 12px;border-radius:4px;cursor:pointer;font-size:12px;}
+  .search-bar{background:#fff;padding:15px 20px;border-radius:8px;margin-bottom:15px;display:flex;flex-wrap:wrap;align-items:center;gap:12px;box-shadow:0 2px 10px rgba(0,0,0,.05);}
+  .search-bar label{font-size:13px;color:#555;}
+  .search-bar input,.search-bar select{padding:6px 10px;border:1px solid #ddd;border-radius:4px;font-size:13px;}
+  .col-filter-row{display:flex;flex-wrap:wrap;gap:8px 14px;margin-bottom:12px;}
+  .col-filter-row .cf-item{display:flex;flex-direction:column;font-size:12px;color:#555;}
+  .col-filter-row .cf-item label{margin-bottom:2px;font-size:12px;color:#666;white-space:nowrap;}
+  .col-filter-row .cf-item input{padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px;min-width:130px;}  table{width:100%;border-collapse:collapse;background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.05);}
+  th,td{padding:10px 12px;text-align:left;border-bottom:1px solid #eee;font-size:13px;}
+  th{background:#667eea;color:#fff;font-weight:600;white-space:nowrap;}
+  tr:hover{background:#f8f9ff;}
+  .action-btn{padding:5px 10px;border:none;border-radius:4px;cursor:pointer;font-size:12px;margin-right:5px;color:#fff;}
+  .action-btn.edit{background:#3498db;}.action-btn.del{background:#e74c3c;}
+  .action-btn.ok{background:#27ae60;}.action-btn.no{background:#95a5a6;}
+  .status-pending{color:#e67e22;font-weight:600;}.status-approved{color:#27ae60;font-weight:600;}.status-rejected{color:#e74c3c;font-weight:600;}
+  .img-thumb{width:48px;height:36px;object-fit:cover;border-radius:4px;cursor:pointer;border:1px solid #ddd;}
+  .empty-tip{text-align:center;padding:40px;color:#999;font-size:13px;}
+  .batch-table-wrap{max-height:55vh;overflow:auto;border:1px solid #ddd;border-radius:6px;margin-top:10px;}
+  .batch-table{min-width:100%;border-collapse:collapse;table-layout:fixed;}
+  .batch-table th{background:#5a6fc8;font-size:12px;padding:6px 8px;position:sticky;top:0;}
+  .batch-table td{border-bottom:1px solid #eee;padding:4px 6px;vertical-align:middle;}
+  .batch-table input[type=text],.batch-table input[type=date],.batch-table select{width:100%;padding:4px 6px;border:1px solid #ddd;border-radius:4px;font-size:12px;box-sizing:border-box;}
+  .batch-table input[type=file]{font-size:11px;}
+  .batch-table .row-del{background:#e74c3c;color:#fff;border:none;border-radius:4px;cursor:pointer;padding:4px 8px;font-size:12px;}
+  .batch-table .idx-col{color:#999;font-size:12px;text-align:center;width:40px;}
+  .batch-table .del-col{width:50px;text-align:center;}
+  .batch-preview img{width:36px;height:27px;object-fit:cover;border-radius:3px;margin-top:3px;display:block;}
+  .modal-mask{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);z-index:100;justify-content:center;align-items:center;}
+  .modal-mask.show{display:flex;}
+  .modal{background:#fff;border-radius:10px;padding:25px;min-width:520px;max-width:95vw;max-height:92vh;overflow-y:auto;}
+  .modal h3{margin-bottom:15px;color:#2c3e50;}
+  .perm-checkbox{display:flex;align-items:center;padding:8px 0;font-size:14px;}
+  .perm-checkbox input{margin-right:10px;width:16px;height:16px;cursor:pointer;}
+  .perm-desc{font-size:12px;color:#888;margin-left:28px;margin-bottom:8px;}
+  .modal-actions{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap;}
+  .page{display:none;}.page.active{display:block;}
+  .tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;color:#fff;margin-left:6px;}
+  .tag.out{background:#e67e22;}.tag.in{background:#27ae60;}
+</style>
+</head>
+<body>
+
+<div class="login-wrap" id="loginBox">
+  <h2>🔧 治具管理系统</h2>
+  <div id="loginForm">
+    <div class="form-group"><label>工号</label><input type="text" id="loginId" placeholder="请输入工号"></div>
+    <div class="form-group"><label>密码</label><input type="password" id="loginPwd" placeholder="请输入密码"></div>
+    <button class="btn" onclick="doLogin()">登 录</button>
+    <div class="msg" id="loginMsg"></div>
+    <div class="link-row"><a onclick="switchLoginView('register')">重新注册</a><a onclick="switchLoginView('forgot')">忘记密码</a></div>
+  </div>
+  <div id="registerForm" style="display:none;">
+    <div class="form-group"><label>工号</label><input type="text" id="regId" placeholder="请输入工号"></div>
+    <div class="form-group"><label>姓名</label><input type="text" id="regName" placeholder="请输入姓名"></div>
+    <div class="form-group"><label>密码</label><input type="password" id="regPwd" placeholder="请设置密码"></div>
+    <div class="form-group"><label>确认密码</label><input type="password" id="regPwd2" placeholder="请再次输入密码"></div>
+    <button class="btn" onclick="doRegister()">注 册</button>
+    <div class="msg" id="regMsg"></div>
+    <div class="link-row"><a onclick="switchLoginView('login')">已有账号？去登录</a></div>
+  </div>
+  <div id="forgotForm" style="display:none;">
+    <div class="form-group"><label>工号</label><input type="text" id="forgotId" placeholder="请输入工号"></div>
+    <div class="form-group"><label>姓名（用于验证）</label><input type="text" id="forgotName" placeholder="请输入注册时的姓名"></div>
+    <div class="form-group"><label>新密码</label><input type="password" id="forgotPwd" placeholder="请输入新密码"></div>
+    <button class="btn" onclick="doResetPwd()">重置密码</button>
+    <div class="msg" id="forgotMsg"></div>
+    <div class="link-row"><a onclick="switchLoginView('login')">返回登录</a></div>
+  </div>
+</div>
+
+<div class="app-layout" id="appLayout">
+  <div class="sidebar">
+    <div class="user-info">
+      <div id="userName" style="font-size:16px;font-weight:600;"></div>
+      <div class="role" id="userRole"></div>
+    </div>
+    <div class="menu-item" data-page="home"    onclick="switchPage('home', this)">🏠 首页</div>
+    <div class="menu-item" data-page="out"    onclick="switchPage('out', this)">📤 治具出库表</div>
+    <div class="menu-item" data-page="in"     onclick="switchPage('in', this)">📥 治具入库表</div>
+    <div class="menu-item" data-page="record" onclick="switchPage('record', this)">📊 治具出入库记录表</div>
+    <div class="menu-item" data-page="info"   onclick="switchPage('info', this)">📋 治具信息表</div>
+    <div class="menu-item" data-page="arrival" onclick="switchPage('arrival', this)">📦 新治具到货登记</div>
+    <div class="menu-item" data-page="scrap"  onclick="switchPage('scrap', this)">🗑️ 治具报废表</div>
+    <div class="menu-item" data-page="apply"   onclick="switchPage('apply', this)" id="applyMenu">📝 我的申请</div>
+    <div class="menu-item" data-page="audit"   onclick="switchPage('audit', this)" id="auditMenu" style="display:none;">✅ 审批管理</div>
+    <div class="menu-item" data-page="perm"    onclick="switchPage('perm', this)" id="permMenu" style="display:none;">⚙️ 用户与权限</div>
+    <button class="btn btn-secondary logout" onclick="doLogout()">退出登录</button>
+  </div>
+  <div class="content" id="contentArea">
+    <div class="page active" id="page-home"></div>
+    <div class="page" id="page-out"></div>
+    <div class="page" id="page-in"></div>
+    <div class="page" id="page-record"></div>
+    <div class="page" id="page-info"></div>
+    <div class="page" id="page-arrival"></div>
+    <div class="page" id="page-scrap"></div>
+    <div class="page" id="page-apply"></div>
+    <div class="page" id="page-audit"></div>
+    <div class="page" id="page-perm"></div>
+  </div>
+</div>
+
+<div class="modal-mask" id="applyModal">
+  <div class="modal">
+    <h3>📝 申请【修改】权限</h3>
+    <p style="font-size:13px;color:#888;margin-bottom:15px;">新用户默认拥有阅读权限，如需新增/编辑/删除，请勾选模块申请修改权限，需管理员审批。</p>
+    <div id="applyCheckboxes"></div>
+    <div class="modal-actions">
+      <button class="btn" style="width:auto;" onclick="submitApply()">提交申请</button>
+      <button class="btn btn-secondary" style="width:auto;" onclick="closeModal('applyModal')">取消</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="batchModal">
+  <div class="modal">
+    <h3 id="batchModalTitle">批量新增记录</h3>
+    <p id="batchModalTip" style="font-size:12px;color:#888;margin-bottom:5px;"></p>
+    <div class="batch-table-wrap">
+      <table class="batch-table" id="batchTable"></table>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" style="width:auto;" onclick="batchAddRow()">➕ 添加一行</button>
+      <button class="btn" style="width:auto;" onclick="batchSaveAll()">💾 批量保存</button>
+      <button class="btn btn-danger" style="width:auto;" onclick="closeModal('batchModal')">取消</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="userEditModal">
+  <div class="modal">
+    <h3 id="recordUserTitle">修改用户</h3>
+    <div id="recordUserEdit"></div>
+    <div class="modal-actions">
+      <button class="btn" style="width:auto;" id="recordUserSave">保存修改</button>
+      <button class="btn btn-secondary" style="width:auto;" onclick="closeModal('userEditModal')">取消</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+ * 数据存储
+ * ========================================================= */
+const PERM_MAP = {
+  out:'治具出库表', in:'治具入库表', record:'治具出入库记录表',
+  info:'治具信息表', arrival:'新治具到货登记', scrap:'治具报废表'
+};
+const MODULES = Object.keys(PERM_MAP);
+const RECORD_FIELDS = ['治具编号','治具型号','治具岗位','货位','治具状态','出库人','出库时间','入库时间','备注'];
+const PAGE_FIELDS = {
+  out:     { title:'治具出库表', fields:{'治具编号':'text','治具型号':'text','治具岗位':'text','出库人':'text','出库时间':'date','备注':'text'} },
+  in:      { title:'治具入库表', fields:{'治具编号':'text','治具型号':'text','治具岗位':'text','货位':'text','入库时间':'date','备注':'text'} },
+  record:  { title:'治具出入库记录表', fields:Object.fromEntries(RECORD_FIELDS.map(f=>[f,'text'])) },
+  info:    { title:'治具信息表', fields:{'治具编号':'text','治具型号':'text','治具岗位':'text','日期':'date','货位':'text','治具状态':'text','备注':'text'} },
+  arrival: { title:'新治具到货登记', fields:{'料号':'text','型号':'text','物料描述':'text','数量':'text','到货日期':'date','货位':'text','领料单':'photo','实物':'photo','备注':'text'} },
+  scrap:   { title:'治具报废表', fields:{'治具编号':'text','治具型号':'text','治具岗位':'text','货位':'text','报废原因':'text','确认人':'text','治具照片':'photo'} }
+};
+const OP_FIELDS = ['操作人', '修改时间'];
+
+/* ---------- 初始化 ---------- */
+function initData(){
+  if(!localStorage.getItem('jigou_users')){
+    const ap={}; MODULES.forEach(m=>ap[m]={view:true,edit:true});
+    localStorage.setItem('jigou_users',JSON.stringify([{id:'admin',name:'系统管理员',pwd:'12345',role:'admin',permissions:ap}]));
+  }
+  if(!localStorage.getItem('jigou_records')){
+    localStorage.setItem('jigou_records',JSON.stringify({out:[],in:[],info:[],arrival:[],scrap:[]}));
+  }
+  if(!localStorage.getItem('jigou_record_snapshot')){
+    const r=JSON.parse(localStorage.getItem('jigou_records'));
+    localStorage.setItem('jigou_record_snapshot',JSON.stringify(migrateToSnapshot(r)));
+  }
+}
+initData();
+
+let currentUser = null;
+
+function migrateToSnapshot(records){
+  const snap=[];
+    (records.out||[]).forEach(o=>snap.push({_src:'out',_opUser:o.opUser,_opTime:o.opTime,'治具编号':o['治具编号']||'','治具型号':o['治具型号']||'','治具岗位':o['治具岗位']||'','货位':o['货位']||'','治具状态':'出库','出库人':o['出库人']||'','出库时间':o['出库时间']||'','入库时间':'','备注':o['备注']||''}));
+    (records.in||[]).forEach(i=>snap.push({_src:'in',_opUser:i.opUser,_opTime:i.opTime,'治具编号':i['治具编号']||'','治具型号':i['治具型号']||'','治具岗位':i['治具岗位']||'','货位':i['货位']||'','治具状态':'入库','出库人':'','出库时间':'','入库时间':i['入库时间']||'','备注':i['备注']||''}));
+  snap.sort((a,b)=>(b._opTime||'').localeCompare(a._opTime||''));
+  return snap;
+}
+
+/* ==================== 工具 ==================== */
+function getUsers(){return JSON.parse(localStorage.getItem('jigou_users'));}
+function saveUsers(u){localStorage.setItem('jigou_users',JSON.stringify(u));}
+function getApps(){return JSON.parse(localStorage.getItem('jigou_applications')||'[]');}
+function saveApps(a){localStorage.setItem('jigou_applications',JSON.stringify(a));}
+function getRecords(){return JSON.parse(localStorage.getItem('jigou_records'));}
+function saveRecords(r){localStorage.setItem('jigou_records',JSON.stringify(r));}
+function getSnapshot(){return JSON.parse(localStorage.getItem('jigou_record_snapshot')||'[]');}
+function saveSnapshot(s){localStorage.setItem('jigou_record_snapshot',JSON.stringify(s));}
+function hasPerm(u,m,t){if(!u)return false;if(u.role==='admin')return true;const p=(u.permissions||{})[m];return p&&p[t]===true;}
+function defaultPerms(){const p={};MODULES.forEach(m=>p[m]={view:true,edit:false});return p;}
+function openModal(id){document.getElementById(id).classList.add('show');}
+function closeModal(id){document.getElementById(id).classList.remove('show');}
+function nowTime(){return new Date().toLocaleString('zh-CN');}
+function fieldNames(pid){return Object.keys(PAGE_FIELDS[pid].fields);}
+
+function appendToSnapshot(pageId,newRows){
+  if(pageId!=='out'&&pageId!=='in')return;
+  const snap=getSnapshot();
+  newRows.forEach(row=>{
+    if(!row)return;
+    if(pageId==='out'){
+      snap.push({_src:'out',_opUser:row.opUser,_opTime:row.opTime,'治具编号':row['治具编号']||'','治具型号':row['治具型号']||'','治具岗位':row['治具岗位']||'','货位':row['货位']||'','治具状态':'出库','出库人':row['出库人']||'','出库时间':row['出库时间']||'','入库时间':'','备注':row['备注']||''});
+    }else{
+      snap.push({_src:'in',_opUser:row.opUser,_opTime:row.opTime,'治具编号':row['治具编号']||'','治具型号':row['治具型号']||'','治具岗位':row['治具岗位']||'','货位':row['货位']||'','治具状态':'入库','出库人':'','出库时间':'','入库时间':row['入库时间']||'','备注':row['备注']||''});
+    }
+  });
+  snap.sort((a,b)=>(b._opTime||'').localeCompare(a._opTime||''));
+  saveSnapshot(snap);
+}
+
+/* =========================================================
+ * ★★★ 批量表格行构造（唯一真源：所有行都走这个函数）★★★
+ * ========================================================= */
+function makeRowHTML(fNames, meta, rowData, idx){
+  let html='<tr>';
+  html+='<td class="idx-col">'+(idx+1)+'</td>';
+  fNames.forEach(f=>{
+    const type=meta.fields[f];
+    const val=rowData?rowData[f]||'':'';
+    let cell='';
+    // 出库/入库表的"治具编号"列绑定失焦自动填充
+    const isAutoFill=(f==='治具编号'&&(batchTarget==='out'||batchTarget==='in'))?' onblur="autoFillByJigouNo(this)"':'';
+    if(type==='photo'){
+      const hasImg=rowData&&val&&val.startsWith('data:image');
+      cell='<span class="batch-preview">'+(hasImg?'<img src="'+val+'">':'')+'</span>';
+      cell+='<input type="file" accept="image/*" data-f="'+f+'" onchange="onPhotoChange(this)">';
+      if(hasImg) cell+=rowData[f];
+    }else if(type==='date'){
+      cell='<input type="date" data-f="'+f+'" value="'+val+'">';
+    }else{
+      cell='<input type="text" data-f="'+f+'" value="'+val.replace(/"/g,'&quot;')+'"'+isAutoFill+'>';
+    }
+    html+='<td>'+cell+'</td>';
+  });
+  html+='<td class="del-col"><button class="row-del" onclick="batchDelRow(this)">✕</button></td>';
+  html+='</tr>';
+  return html;
+}
+
+/* ==================== 登录/注册 ==================== */
+function switchLoginView(v){['login','register','forgot'].forEach(x=>document.getElementById(x+'Form').style.display='none');document.getElementById(v+'Form').style.display='block';['loginMsg','regMsg','forgotMsg'].forEach(id=>document.getElementById(id).textContent='');}
+function doLogin(){const id=document.getElementById('loginId').value.trim(),pwd=document.getElementById('loginPwd').value;const u=getUsers().find(x=>x.id===id&&x.pwd===pwd);const m=document.getElementById('loginMsg');if(!u){m.textContent='工号或密码错误';m.className='msg error';return;}currentUser=u;enterMain();}
+function doRegister(){const id=document.getElementById('regId').value.trim(),name=document.getElementById('regName').value.trim(),pwd=document.getElementById('regPwd').value,pwd2=document.getElementById('regPwd2').value;const m=document.getElementById('regMsg');if(!id||!name){m.textContent='请填写工号和姓名';m.className='msg error';return;}if(pwd.length<4){m.textContent='密码至少4位';m.className='msg error';return;}if(pwd!==pwd2){m.textContent='两次密码不一致';m.className='msg error';return;}if(getUsers().find(x=>x.id===id)){m.textContent='工号已存在';m.className='msg error';return;}const users=getUsers();users.push({id,name,pwd,role:'user',permissions:defaultPerms()});saveUsers(users);m.textContent='注册成功，请登录';m.className='msg success';}
+function doResetPwd(){const id=document.getElementById('forgotId').value.trim(),name=document.getElementById('forgotName').value.trim(),pwd=document.getElementById('forgotPwd').value;const m=document.getElementById('forgotMsg');const u=getUsers().find(x=>x.id===id&&x.name===name);if(!u){m.textContent='工号或姓名不匹配';m.className='msg error';return;}if(pwd.length<4){m.textContent='密码至少4位';m.className='msg error';return;}u.pwd=pwd;saveUsers(getUsers());m.textContent='密码已重置，请登录';m.className='msg success';}
+function doLogout(){currentUser=null;document.getElementById('loginBox').style.display='block';document.getElementById('appLayout').style.display='none';document.getElementById('loginId').value='';document.getElementById('loginPwd').value='';}
+function enterMain(){
+  document.getElementById('loginBox').style.display='none';document.getElementById('appLayout').style.display='block';
+  document.getElementById('userName').textContent=currentUser.name+' ('+currentUser.id+')';
+  document.getElementById('userRole').textContent=currentUser.role==='admin'?'管理员':'普通用户';
+  const isA=currentUser.role==='admin';
+  document.getElementById('applyMenu').style.display=isA?'none':'block';
+  document.getElementById('auditMenu').style.display=isA?'block':'none';
+  document.getElementById('permMenu').style.display=isA?'block':'none';
+  switchPage('home',document.querySelector('[data-page="home"]'));renderSidebarPermStatus();updatePendingBadge();
+}
+
+/* ==================== 侧边栏 ==================== */
+function renderSidebarPermStatus(){
+  MODULES.forEach(m=>{
+    const el=document.querySelector('.sidebar .menu-item[data-page="'+m+'"]');if(!el)return;
+    const v=hasPerm(currentUser,m,'view'),e=hasPerm(currentUser,m,'edit');
+    const b=e?'<span class="perm-badge edit">可修改</span>':v?'<span class="perm-badge view">仅阅读</span>':'<span class="perm-badge none">无权限</span>';
+    const icons={out:'📤',in:'📥',record:'📊',info:'📋',arrival:'📦',scrap:'🗑️'};
+    el.innerHTML=(icons[m]||'📌')+' '+PERM_MAP[m]+b;
+  });
+}
+function updatePendingBadge(){
+  const apps=getApps();
+  if(currentUser.role==='admin'){const n=apps.filter(a=>a.status==='pending').length;document.getElementById('auditMenu').innerHTML=n>0?'✅ 审批管理<span class="badge-pending">'+n+'</span>':'✅ 审批管理';}
+  else{const n=apps.filter(a=>a.userId===currentUser.id&&a.status==='pending').length;document.getElementById('applyMenu').innerHTML=n>0?'📝 我的申请<span class="badge-pending">'+n+'</span>':'📝 我的申请';}
+}
+
+/* ==================== 页面切换 ==================== */
+function switchPage(pid,menuEl){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+pid).classList.add('active');
+  document.querySelectorAll('.sidebar .menu-item').forEach(el=>el.classList.remove('active'));
+  if(menuEl)menuEl.classList.add('active');
+  if(pid==='home')renderHome();
+  else if(PAGE_FIELDS[pid])renderRecordTable(pid);
+  else if(pid==='apply')renderMyApps();
+  else if(pid==='audit')renderAuditPage();
+  else if(pid==='perm')renderPermManage();
+}
+function renderHome(){
+  const apps=getApps();let tip='';
+  if(currentUser.role!=='admin'){
+    const p=apps.filter(a=>a.userId===currentUser.id&&a.status==='pending');
+    if(p.length>0)tip+='<div class="tip-bar">您有 <strong>'+p.length+'</strong> 条申请等待审批。</div>';
+    const noE=MODULES.filter(m=>!hasPerm(currentUser,m,'edit'));
+    if(noE.length>0)tip+='<div class="tip-bar">仅有阅读权限：'+noE.map(m=>PERM_MAP[m]).join('、')+' <button onclick="openApplyModal()">申请修改权限</button></div>';
+  }
+  document.getElementById('page-home').innerHTML='<div class="welcome-box"><h3>欢迎，'+currentUser.name+'！</h3><p>工号：'+currentUser.id+'</p><p style="margin-top:5px;">角色：'+(currentUser.role==='admin'?'系统管理员':'普通用户')+'</p></div>'+tip;
+}
+
+/* ==================== 记录表格 ==================== */
+function renderRecordTable(pageId){
+  const meta=PAGE_FIELDS[pageId];
+  const canView=hasPerm(currentUser,pageId,'view');
+  const canEdit=hasPerm(currentUser,pageId,'edit');
+  const isRecord=pageId==='record';
+
+  if(isRecord){var allData=getSnapshot();}
+  else{var allData=getRecords()[pageId]||[];}
+
+  if(!canView){document.getElementById('page-'+pageId).innerHTML='<h2>'+meta.title+'</h2><div class="tip-bar">🔒 您暂无该模块的阅读权限，请联系管理员开通。</div>';return;}
+
+  const needImport=(pageId==='info'||pageId==='arrival'||pageId==='scrap');
+  let html='<h2>'+meta.title+'</h2>';
+  if(!isRecord){
+    if(!canEdit)html+='<div class="tip-bar">⚠️ 仅有 <strong>阅读权限</strong>。<button onclick="openApplyModal()">申请修改权限</button></div>';
+    else {
+      html+='<button class="btn btn-small" onclick="openBatchModal(\''+pageId+'\')">➕ 批量新增记录</button>';
+      if(needImport){
+        html+='<button class="btn btn-small btn-success" onclick="downloadCsvTemplate(\''+pageId+'\')">⬇️ 下载导入模板</button>';
+        html+='<button class="btn btn-small" onclick="document.getElementById(\'importFile_'+pageId+'\').click()">⬆️ 导入表格 (CSV)</button>';
+        html+='<input type="file" id="importFile_'+pageId+'" accept=".csv" style="display:none;" onchange="handleImportFile(event,\''+pageId+'\')">';
+      }
+    }
+  }else{
+    html+='<div class="tip-bar">📊 本页面为出库表/入库表的<strong>历史快照</strong>，删除原始表记录不影响此处。</div>';
+    html+='<button class="btn btn-small btn-success" onclick="exportSnapshot()">⬇️ 导出表格 (CSV)</button>';
+    html+='<button class="btn btn-small btn-danger" onclick="clearSnapshot()">🗑️ 一键删除所有记录</button>';
+  }
+
+  const fNames=fieldNames(pageId);
+  const filterFields=fNames.filter(f=>meta.fields[f]!=='photo');
+  if(!isRecord)filterFields.push('opUser');
+  let fh='<div class="search-bar"><div class="col-filter-row">';
+  filterFields.forEach(f=>{
+    let t='text',ph=f;
+    if(PAGE_FIELDS[pageId].fields[f]==='date'){t='date';ph='';}
+    fh+='<div class="cf-item"><label>'+f+'</label><input type="'+t+'" id="cf_'+pageId+'_'+f+'" placeholder="'+ph+'"></div>';
+  });
+  fh+='</div><button class="btn btn-small" onclick="applySearch(\''+pageId+'\')">🔍 查找</button><button class="btn btn-small btn-secondary" onclick="resetSearch(\''+pageId+'\')">重置</button></div>';
+  html+=fh;
+  html+='<table id="tbl_'+pageId+'"><thead><tr>';
+  fNames.forEach(f=>html+='<th>'+f+'</th>');
+  OP_FIELDS.forEach(f=>html+='<th>'+f+'</th>');
+  if(!isRecord&&canEdit)html+='<th>操作</th>';
+  html+='</tr></thead><tbody id="tbody_'+pageId+'"></tbody></table>';
+  html+='<p style="text-align:right;margin-top:10px;color:#999;font-size:12px;">共 '+allData.length+' 条</p>';
+
+  document.getElementById('page-'+pageId).innerHTML=html;
+
+  window['__data_'+pageId]=allData;
+  window['__fNames_'+pageId]=fNames;
+  window['__isRecord_'+pageId]=isRecord;
+  window['__canEdit_'+pageId]=canEdit;
+
+  filterFields.forEach(f=>{
+    const el=document.getElementById('cf_'+pageId+'_'+f);
+    if(el)el.addEventListener('keydown',e=>{if(e.key==='Enter')applySearch(pageId);});
+  });
+    renderTableBody(pageId,allData);
+}
+
+/* ★ 关联计算：根据治具编号，从出库表/入库表动态得出最新状态（出库/在库）
+   返回 '出库' / '在库' / null（null 表示未在出入库表出现过，保持 info 原状态）*/
+function computeInfoStatus(no){
+  if(!no)return null;
+  const records=getRecords();
+  const outs=(records.out||[]).filter(o=>(o['治具编号']||'').trim()===no.trim());
+  const ins=(records.in||[]).filter(i=>(i['治具编号']||'').trim()===no.trim());
+  if(outs.length===0&&ins.length===0)return null;
+  let latestOp=null, latestType=null;
+  outs.forEach(o=>{if(!latestOp||(o.opTime||'')>latestOp){latestOp=o.opTime;latestType='out';}});
+  ins.forEach(i=>{if(!latestOp||(i.opTime||'')>latestOp){latestOp=i.opTime;latestType='in';}});
+  return latestType==='out'?'出库':'在库';
+}
+
+function renderTableBody(pageId,data){
+  const fNames=window['__fNames_'+pageId];
+  const isRecord=window['__isRecord_'+pageId];
+  const canEdit=window['__canEdit_'+pageId];
+  const meta=PAGE_FIELDS[pageId];
+  const tbody=document.getElementById('tbody_'+pageId);
+  const extraCols=OP_FIELDS.length+((!isRecord&&canEdit)?1:0);
+  if(data.length===0){tbody.innerHTML='<tr><td colspan="'+(fNames.length+extraCols)+'" style="text-align:center;color:#999;">暂无数据</td></tr>';return;}
+  let html='';
+  data.forEach((row,idx)=>{
+    html+='<tr>';
+    fNames.forEach(f=>{
+      if(isRecord&&f==='治具状态'){const st=row[f]||'';const stTag=st==='出库'?'<span class="tag out">出库</span>':st==='入库'?'<span class="tag in">入库</span>':st;html+='<td>'+stTag+'</td>';}      else if(meta.fields[f]==='photo'&&row[f]){html+='<td><img class="img-thumb" src="'+row[f]+'" onclick="window.open(this.src)"></td>';}
+            else if(pageId==='info'&&f==='治具状态'){const dyn=computeInfoStatus(row['治具编号']);const st=dyn!==null?dyn:(row[f]||'');const stTag=dyn==='出库'?'<span class="tag out">出库</span>':dyn==='在库'?'<span class="tag in">在库</span>':st;html+='<td>'+stTag+'</td>';}
+      else{html+='<td>'+(row[f]||'')+'</td>';}
+    });
+    html+='<td>'+(isRecord?(row._opUser||'-'):(row.opUser||'-'))+'</td>';
+    html+='<td>'+(isRecord?(row._opTime||'-'):(row.opTime||'-'))+'</td>';
+    if(!isRecord&&canEdit){html+='<td><button class="action-btn edit" onclick="openBatchModal(\''+pageId+'\','+idx+')">编辑</button><button class="action-btn del" onclick="deleteRecord(\''+pageId+'\','+idx+')">删除</button></td>';}
+    html+='</tr>';
+  });
+  tbody.innerHTML=html;
+}
+
+function applySearch(pageId){
+  const allData=window['__data_'+pageId];
+  const isRec=window['__isRecord_'+pageId];
+  const fNs=window['__fNames_'+pageId];
+  const mt=PAGE_FIELDS[pageId];
+  const conds=[];
+  fNs.forEach(f=>{
+    if(mt.fields[f]==='photo')return;
+    const el=document.getElementById('cf_'+pageId+'_'+f);
+    const v=el?(el.value||'').trim():'';
+    if(v)conds.push({field:f,value:v,isDate:mt.fields[f]==='date'});
+  });
+  const opEl=document.getElementById('cf_'+pageId+'_opUser');
+  const opV=opEl?(opEl.value||'').trim():'';
+  if(opV)conds.push({field:isRec?'_opUser':'opUser',value:opV,isDate:false});
+  if(conds.length===0){renderTableBody(pageId,allData);return;}
+  const filtered=allData.filter(row=>{
+    return conds.every(c=>{
+      const rv=(row[c.field]||'').trim();
+      if(c.isDate)return rv===c.value;
+      return rv.toLowerCase().includes(c.value.toLowerCase());
+    });
+  });
+  renderTableBody(pageId,filtered);
+}
+function resetSearch(pageId){
+  const fNs=window['__fNames_'+pageId];
+  const mt=PAGE_FIELDS[pageId];
+  fNs.forEach(f=>{
+    if(mt.fields[f]==='photo')return;
+    const el=document.getElementById('cf_'+pageId+'_'+f);
+    if(el)el.value='';
+  });
+  const opEl=document.getElementById('cf_'+pageId+'_opUser');
+  if(opEl)opEl.value='';
+  renderTableBody(pageId,window['__data_'+pageId]);
+}
+
+/* ==================== 出入库记录表：导出 & 清空 ==================== */
+function exportSnapshot(){
+  const snap=getSnapshot();if(snap.length===0){alert('没有可导出的数据');return;}
+  const headers=['来源',...RECORD_FIELDS,'操作人','修改时间'];
+  function esc(v){v=v==null?'':String(v);if(/[",\n]/.test(v))return '"'+v.replace(/"/g,'""')+'"';return v;}
+  const rows=[headers.map(esc).join(',')];
+  snap.forEach(row=>{const src=row._src==='out'?'出库':row._src==='in'?'入库':'未知';rows.push([src,row['治具编号'],row['治具型号'],row['治具岗位'],row['货位'],row['治具状态'],row['出库人'],row['出库时间'],row['入库时间'],row['备注'],row._opUser,row._opTime].map(esc).join(','));});  const csv='\ufeff'+rows.join('\r\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');
+  const now=new Date();const fn='治具出入库记录_'+now.getFullYear()+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0')+'.csv';
+  a.href=url;a.download=fn;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+}
+function clearSnapshot(){
+  const snap=getSnapshot();if(snap.length===0){alert('当前没有记录可删除');return;}
+  if(currentUser.role!=='admin'){alert('只有管理员可以执行此操作');return;}
+  if(!confirm('⚠️ 确认要清空出入库记录的 '+snap.length+' 条历史流水吗？\n此操作不可撤销！\n（原始出库表/入库表数据不会受影响）'))return;
+  if(!confirm('⚠️ ⚠️ 请再次确认：将永久删除所有出入库历史快照！\n\n确定要继续吗？'))return;
+  saveSnapshot([]);renderRecordTable('record');alert('已清空 '+snap.length+' 条历史记录');
+}
+
+/* ==================== ★ 批量录入（表格式，行格式统一） ==================== */
+let batchTarget=null,batchMode='add',batchEditIdx=-1;
+
+function openBatchModal(pageId,idx){
+  if(pageId==='record'){alert('出入库记录表是历史流水快照，不能直接编辑');return;}
+  if(!hasPerm(currentUser,pageId,'edit')){alert('您没有修改权限，请先申请');return;}
+  batchTarget=pageId;
+  const meta=PAGE_FIELDS[pageId];
+  const fNames=fieldNames(pageId);
+  if(idx!==undefined){
+    batchMode='edit';batchEditIdx=idx;
+    document.getElementById('batchModalTitle').textContent='编辑记录（'+meta.title+'）';
+    document.getElementById('batchModalTip').textContent='正在编辑第 '+(idx+1)+' 条；保存后原始表更新，但历史快照保留不变。';
+    renderBatchTable(fNames,[getRecords()[pageId][idx]]);
+  }else{
+    batchMode='add';
+    document.getElementById('batchModalTitle').textContent='批量新增记录（'+meta.title+'）';
+    document.getElementById('batchModalTip').textContent='一次录入多行；出库/入库表的新增会自动同步到出入库记录快照。出库/入库表可扫码录入治具编号，自动从治具信息表回填数据。';
+    renderBatchTable(fNames,[null,null,null]); // 默认 3 行空行
+  }
+  openModal('batchModal');
+}
+
+/* ★ 初始渲染表头 + 若干行（所有行都用 makeRowHTML） */
+function renderBatchTable(fNames,rows){
+  const meta=PAGE_FIELDS[batchTarget];
+  let html='<thead><tr><th class="idx-col">#</th>';
+  fNames.forEach(f=>html+='<th>'+f+'</th>');
+  html+='<th class="del-col"></th></tr></thead><tbody>';
+  rows.forEach((r,i)=>{html+=makeRowHTML(fNames,meta,r,i);});
+  html+='</tbody>';
+  document.getElementById('batchTable').innerHTML=html;
+  setupBatchEnterHandler();
+}
+
+/* ★★★ 根据治具编号自动从治具信息表回填数据 + 自动填当日日期 ★★★ */
+function autoFillByJigouNo(input){
+  var noVal=input.value.trim();
+  if(!noVal)return; // 编号为空不处理
+  // 去治具信息表（records.info）查匹配的治具编号
+  var infoList=getRecords().info||[];
+  var match=null;
+  for(var i=0;i<infoList.length;i++){
+    if((infoList[i]['治具编号']||'').trim()===noVal){match=infoList[i];break;}
+  }
+  if(!match){return;} // 没找到就安静退出，不弹窗打扰
+  // 定位到当前行
+  var tr=input.closest('tr');
+  var curFNames=fieldNames(batchTarget);
+  // 治具信息表里可用于回填的字段
+  var infoFillMap=['治具型号','治具岗位','货位','日期','备注'];  // 回填匹配到的字段（只填空着的，不覆盖用户已填的值）
+  infoFillMap.forEach(function(inf){
+    if(curFNames.indexOf(inf)===-1)return;
+    var el=tr.querySelector('input[data-f="'+inf+'"]');
+    if(!el)return;
+    if(el.value&&el.value.trim())return; // 用户已经填了就不覆盖
+    if(match[inf]&&match[inf].trim()){el.value=match[inf];}
+  });
+  // 自动填日期（出库表填出库时间，入库表填入库时间）
+  var today=new Date();
+  var y=today.getFullYear();
+  var m=String(today.getMonth()+1).padStart(2,'0');
+  var d=String(today.getDate()).padStart(2,'0');
+  var dateStr=y+'-'+m+'-'+d;
+  if(batchTarget==='out'){
+    var dateEl=tr.querySelector('input[data-f="出库时间"]');
+    if(dateEl&&!dateEl.value)dateEl.value=dateStr;
+  }else if(batchTarget==='in'){
+    var dateEl=tr.querySelector('input[data-f="入库时间"]');
+    if(dateEl&&!dateEl.value)dateEl.value=dateStr;
+  }
+}
+
+/* ★ 添加一行（也用 makeRowHTML，和初始前三排格式 100% 一致） */
+function batchAddRow(){
+  const tb=document.querySelector('#batchTable tbody');
+  const meta=PAGE_FIELDS[batchTarget];
+  const fNames=fieldNames(batchTarget);
+  const idx=tb.children.length;
+  tb.insertAdjacentHTML('beforeend',makeRowHTML(fNames,meta,null,idx));
+  // 重新编号
+  Array.from(tb.children).forEach((tr,i)=>{tr.children[0].textContent=i+1;});
+}
+
+/* ★ 删除一行 + 重新编号 */
+function batchDelRow(btn){
+  const tb=btn.closest('tbody');
+  tb.removeChild(btn.closest('tr'));
+  Array.from(tb.children).forEach((tr,i)=>{tr.children[0].textContent=i+1;});
+  if(tb.children.length===0)batchAddRow(); // 删光了就补 1 行空的
+}
+
+/* ★★★ 批量表格 Enter 键处理：直接跳到下一行第一格（扫码枪连续录入适配）★★★ */
+function setupBatchEnterHandler(){
+  var tbody=document.querySelector('#batchTable tbody');
+  if(!tbody)return;
+  // 先移除旧监听避免重复绑定
+  var oldHandler=tbody._enterHandler;
+  if(oldHandler)tbody.removeEventListener('keydown',oldHandler);
+  var handler=function(e){
+    if(e.key!=='Enter')return;
+    var target=e.target;
+    if(target.tagName!=='INPUT'&&target.tagName!=='SELECT'&&target.tagName!=='TEXTAREA')return;
+    e.preventDefault(); // 阻止默认换行
+    var tr=target.closest('tr');
+    var rows=tbody.querySelectorAll('tr');
+    var curIdx=Array.prototype.indexOf.call(rows,tr);
+    var nextTr=null;
+    if(curIdx<rows.length-1){
+      // 不在最后一行 → 直接跳到下一行第一格
+      nextTr=rows[curIdx+1];
+    }else if(batchMode==='add'){
+      // 最后一行 + 新增模式 → 自动新增一行再跳转
+      batchAddRow();
+      var rowsAfter=tbody.querySelectorAll('tr');
+      nextTr=rowsAfter[rowsAfter.length-1];
+    }else{
+      return; // 编辑模式最后一行不处理
+    }
+    // 找到下一行第一个可输入元素（排除 file 类型）
+    var firstInput=nextTr.querySelector('input:not([type=file]), select, textarea');
+    if(firstInput){
+      firstInput.focus();
+      firstInput.select(); // 聚焦后全选，方便扫码枪输出直接覆盖
+    }
+  };
+  tbody._enterHandler=handler;
+  tbody.addEventListener('keydown',handler);
+  // 弹窗打开后自动聚焦第一行第一格（方便直接扫码）
+  setTimeout(function(){
+    var firstInput=tbody.querySelector('input:not([type=file]), select, textarea');
+    if(firstInput){firstInput.focus();firstInput.select();}
+  },100);
+}
+
+/* ★ 照片上传转 base64 + 预览 */
+function onPhotoChange(input){
+  const f=input.files[0];if(!f)return;
+  if(!f.type.startsWith('image/')){alert('请选择图片');input.value='';return;}
+  const r=new FileReader();
+  r.onload=function(e){
+    let sp=input.parentElement.querySelector('.batch-preview');
+    if(!sp){sp=document.createElement('span');sp.className='batch-preview';input.parentElement.insertBefore(sp,input);}
+    sp.innerHTML='<img src="'+e.target.result+'">';
+    input.dataset.base64=e.target.result;
+  };
+  r.readAsDataURL(f);
+}
+
+function batchSaveAll(){
+  const fNames=fieldNames(batchTarget);const meta=PAGE_FIELDS[batchTarget];
+  const rowsEl=document.querySelectorAll('#batchTable tbody tr');
+  const records=getRecords();const list=records[batchTarget];
+  let count=0,newRows=[],editedRow=null;
+
+  if(batchMode==='edit'){
+    editedRow=collectRow(rowsEl[0],fNames,meta);
+    fNames.forEach(f=>{if(meta.fields[f]==='photo'&&!editedRow[f]&&list[batchEditIdx][f])editedRow[f]=list[batchEditIdx][f];});
+    list[batchEditIdx]=editedRow;count=1;
+  }else{
+    rowsEl.forEach(tr=>{
+      const row=collectRow(tr,fNames,meta);
+      if(fNames.every(f=>!row[f]))return;
+      list.push(row);count++;newRows.push(row);
+    });
+  }
+  saveRecords(records);
+  if(batchMode==='add')appendToSnapshot(batchTarget,newRows);
+  closeModal('batchModal');renderRecordTable(batchTarget);
+  if(batchTarget==='out'||batchTarget==='in')renderRecordTable('record');
+  alert(count>0?'成功保存 '+count+' 条记录':'所有行为空，未保存任何记录');
+}
+
+function collectRow(tr,fNames,meta){
+  const row={};
+  Array.from(tr.children).forEach((td,i)=>{
+    if(i===0||i===tr.children.length-1)return; // 跳过序号列、删除按钮列
+    const f=fNames[i-1];
+    if(meta.fields[f]==='photo'){
+      const fi=td.querySelector('input[type=file]');
+      row[f]=fi&&fi.dataset.base64?fi.dataset.base64:'';
+    }else{
+      const inp=td.querySelector('input,select');
+      row[f]=inp?inp.value.trim():'';
+    }
+  });
+  row.opUser=currentUser.id;row.opTime=nowTime();return row;
+}
+function deleteRecord(pageId,idx){
+  if(!hasPerm(currentUser,pageId,'edit')){alert('您没有修改权限');return;}
+  if(!confirm('确认删除第 '+(idx+1)+' 条记录？（仅删除原始表，历史流水快照保留）'))return;
+  const records=getRecords();records[pageId].splice(idx,1);saveRecords(records);renderRecordTable(pageId);
+}
+
+/* ==================== 权限申请 ==================== */
+function openApplyModal(){
+  let html='';
+  MODULES.forEach(m=>{const e=hasPerm(currentUser,m,'edit');if(e)html+='<div class="perm-checkbox"><input type="checkbox" disabled checked>'+PERM_MAP[m]+'（已拥有修改权限）</div>';else html+='<div class="perm-checkbox"><input type="checkbox" value="'+m+'">'+PERM_MAP[m]+'</div><div class="perm-desc">勾选后提交申请，管理员审批通过后生效</div>';});
+  document.getElementById('applyCheckboxes').innerHTML=html;openModal('applyModal');
+}
+function submitApply(){
+  const boxes=document.querySelectorAll('#applyCheckboxes input[type=checkbox]:checked:not([disabled])');
+  const sel=Array.from(boxes).map(b=>b.value);
+  if(sel.length===0){alert('请至少选择一项');return;}
+  const apps=getApps();
+  sel.forEach(m=>{if(apps.find(a=>a.userId===currentUser.id&&a.module===m&&a.status==='pending'))return;apps.push({id:'APP'+Date.now()+'_'+Math.floor(Math.random()*1000),userId:currentUser.id,userName:currentUser.name,module:m,status:'pending',reason:'申请修改权限',createdAt:nowTime(),reviewedAt:null});});
+  saveApps(apps);closeModal('applyModal');updatePendingBadge();alert('申请已提交，请等待管理员审批');
+}
+
+/* ==================== 我的申请 ==================== */
+let myAppsFilter={module:'',status:'all'};
+function renderMyApps(){
+  let html='<h2>📝 我的权限申请</h2>';
+  html+='<div class="search-bar"><label>模块：</label><select id="myf_module" onchange="onMyAppsFilter()"><option value="">全部</option>';
+  MODULES.forEach(m=>html+='<option value="'+m+'" '+(myAppsFilter.module===m?'selected':'')+'>'+PERM_MAP[m]+'</option>');
+  html+='</select><label>状态：</label><select id="myf_status" onchange="onMyAppsFilter()"><option value="all">全部</option><option value="pending">待审批</option><option value="approved">已通过</option><option value="rejected">已驳回</option></select>';
+  html+='<button class="btn btn-small" onclick="openApplyModal()">➕ 新申请</button><button class="btn btn-small btn-danger" onclick="clearMyApps()">🗑️ 清除已处理</button></div>';
+  let myApps=getApps().filter(a=>a.userId===currentUser.id);
+  if(myAppsFilter.module)myApps=myApps.filter(a=>a.module===myAppsFilter.module);
+  if(myAppsFilter.status!=='all')myApps=myApps.filter(a=>a.status===myAppsFilter.status);
+  myApps.sort((a,b)=>{if(a.status==='pending'&&b.status!=='pending')return -1;if(b.status==='pending'&&a.status!=='pending')return 1;return(b.reviewedAt||b.createdAt).localeCompare(a.reviewedAt||a.createdAt);});
+  if(myApps.length===0)html+='<div class="empty-tip">暂无记录</div>';
+  else{html+='<table><thead><tr><th>模块</th><th>状态</th><th>申请时间</th><th>审批时间</th></tr></thead><tbody>';
+  myApps.forEach(a=>{const st=a.status==='pending'?'<span class="status-pending">待审批</span>':a.status==='approved'?'<span class="status-approved">已通过</span>':'<span class="status-rejected">已驳回</span>';html+='<tr><td>'+PERM_MAP[a.module]+'</td><td>'+st+'</td><td>'+a.createdAt+'</td><td>'+(a.reviewedAt||'-')+'</td></tr>';});
+  html+='</tbody></table>';}
+  document.getElementById('page-apply').innerHTML=html;
+}
+function onMyAppsFilter(){myAppsFilter.module=document.getElementById('myf_module').value;myAppsFilter.status=document.getElementById('myf_status').value;renderMyApps();}
+function clearMyApps(){const apps=getApps();const mine=apps.filter(a=>a.userId===currentUser.id&&a.status!=='pending');if(mine.length===0){alert('没有已处理记录');return;}if(!confirm('确认清除您的 '+mine.length+' 条已处理记录？（待审批保留）'))return;saveApps(apps.filter(a=>!(a.userId===currentUser.id&&a.status!=='pending')));renderMyApps();updatePendingBadge();}
+
+/* ==================== 审批管理 ==================== */
+let auditFilter={userId:'',module:'',status:'all'};
+function renderAuditPage(){
+  if(currentUser.role!=='admin')return;
+  const allApps=getApps();
+  const pending=allApps.filter(a=>a.status==='pending').sort((a,b)=>a.createdAt.localeCompare(b.createdAt));
+  let html='<h2>✅ 审批管理</h2>';
+  html+='<h3 style="color:#e67e22;">待审批（'+pending.length+'）</h3>';
+  if(pending.length===0)html+='<div class="empty-tip">🎉 没有待审批的申请</div>';
+  else{html+='<table><thead><tr><th>工号</th><th>姓名</th><th>模块</th><th>申请时间</th><th>操作</th></tr></thead><tbody>';
+  pending.forEach(a=>{html+='<tr><td>'+a.userId+'</td><td>'+a.userName+'</td><td>'+PERM_MAP[a.module]+'</td><td>'+a.createdAt+'</td><td><button class="action-btn ok" onclick="auditApp(\''+a.id+'\',\'approved\')">通过</button><button class="action-btn no" onclick="auditApp(\''+a.id+'\',\'rejected\')">驳回</button></td></tr>';});
+  html+='</tbody></table>';}
+  html+='<h3>历史记录查询</h3>';
+  html+='<div class="search-bar"><label>工号：</label><input type="text" id="af_userId" placeholder="输入工号" value="'+auditFilter.userId+'" oninput="onAuditFilter()"><label>模块：</label><select id="af_module" onchange="onAuditFilter()"><option value="">全部</option>';
+  MODULES.forEach(m=>html+='<option value="'+m+'" '+(auditFilter.module===m?'selected':'')+'>'+PERM_MAP[m]+'</option>');
+  html+='</select><label>状态：</label><select id="af_status" onchange="onAuditFilter()"><option value="all">全部</option><option value="approved">已通过</option><option value="rejected">已驳回</option></select><button class="btn btn-small btn-danger" onclick="clearAuditHistory()">🗑️ 清除已处理</button></div>';
+  let history=allApps.filter(a=>a.status!=='pending');
+  if(auditFilter.userId)history=history.filter(a=>a.userId.includes(auditFilter.userId));
+  if(auditFilter.module)history=history.filter(a=>a.module===auditFilter.module);
+  if(auditFilter.status!=='all')history=history.filter(a=>a.status===auditFilter.status);
+  history.sort((a,b)=>(b.reviewedAt||'').localeCompare(a.reviewedAt||''));
+  if(history.length===0)html+='<div class="empty-tip">暂无符合条件的历史记录</div>';
+  else{html+='<table><thead><tr><th>工号</th><th>姓名</th><th>模块</th><th>状态</th><th>申请时间</th><th>审批时间</th></tr></thead><tbody>';
+  history.forEach(a=>{const st=a.status==='approved'?'<span class="status-approved">已通过</span>':'<span class="status-rejected">已驳回</span>';html+='<tr><td>'+a.userId+'</td><td>'+a.userName+'</td><td>'+PERM_MAP[a.module]+'</td><td>'+st+'</td><td>'+a.createdAt+'</td><td>'+(a.reviewedAt||'-')+'</td></tr>';});
+  html+='</tbody></table>';}
+  document.getElementById('page-audit').innerHTML=html;
+}
+function onAuditFilter(){auditFilter.userId=document.getElementById('af_userId').value.trim();auditFilter.module=document.getElementById('af_module').value;auditFilter.status=document.getElementById('af_status').value;renderAuditPage();}
+function clearAuditHistory(){const apps=getApps();const done=apps.filter(a=>a.status!=='pending');if(done.length===0){alert('没有已处理记录');return;}if(!confirm('确认清除 '+done.length+' 条已处理历史？'))return;saveApps(apps.filter(a=>a.status==='pending'));renderAuditPage();updatePendingBadge();}
+function auditApp(appId,result){
+  const apps=getApps();const app=apps.find(a=>a.id===appId);if(!app)return;
+  if(!confirm('确认'+(result==='approved'?'通过':'驳回')+'【'+app.userName+'】在【'+PERM_MAP[app.module]+'】的申请？'))return;
+  app.status=result;app.reviewedAt=nowTime();saveApps(apps);
+  if(result==='approved'){const users=getUsers();const u=users.find(x=>x.id===app.userId);if(u){if(!u.permissions)u.permissions=defaultPerms();if(!u.permissions[app.module])u.permissions[app.module]={view:true,edit:false};u.permissions[app.module].edit=true;saveUsers(users);}}
+  renderAuditPage();updatePendingBadge();
+}
+
+/* ==================== 用户与权限管理 ==================== */
+function renderPermManage(){
+  if(currentUser.role!=='admin')return;const users=getUsers();
+  let html='<h2>⚙️ 用户与权限管理</h2><table><thead><tr><th>工号</th><th>姓名</th><th>角色</th><th>阅读权限</th><th>修改权限</th><th>操作</th></tr></thead><tbody>';
+  users.forEach((u,i)=>{const p=u.permissions||{};const vMods=MODULES.filter(m=>p[m]&&p[m].view).map(m=>PERM_MAP[m]).join('、')||'无';const eMods=MODULES.filter(m=>p[m]&&p[m].edit).map(m=>PERM_MAP[m]).join('、')||'无';html+='<tr><td>'+u.id+'</td><td>'+u.name+'</td><td>'+(u.role==='admin'?'<span class="status-approved">管理员</span>':'普通用户')+'</td><td style="max-width:200px;">'+vMods+'</td><td style="max-width:200px;">'+eMods+'</td><td><button class="action-btn edit" onclick="openUserEdit('+i+')">修改</button><button class="action-btn del" onclick="deleteUser('+i+')">注销</button></td></tr>';});
+  html+='</tbody></table>';document.getElementById('page-perm').innerHTML=html;
+}
+function openUserEdit(idx){
+  const users=getUsers();const u=users[idx];
+  let html='<div class="form-group"><label>工号</label><input value="'+u.id+'" disabled></div><div class="form-group"><label>姓名</label><input id="u_name" value="'+u.name+'"></div><div class="form-group"><label>重置密码（留空不修改）</label><input type="password" id="u_pwd"></div><div class="form-group"><label>权限勾选</label>';
+  MODULES.forEach(m=>{const pm=(u.permissions||{})[m]||{view:false,edit:false};html+='<div class="perm-checkbox" style="flex-wrap:wrap;"><input type="checkbox" class="u_view" data-module="'+m+'" '+(pm.view?'checked':'')+'><span>阅读 '+PERM_MAP[m]+'</span>　<input type="checkbox" class="u_edit" data-module="'+m+'" '+(pm.edit?'checked':'')+'><span>修改 '+PERM_MAP[m]+'</span></div>';});
+  html+='</div>';document.getElementById('recordUserEdit').innerHTML=html;
+  document.getElementById('recordUserTitle').textContent='修改用户：'+u.id;document.getElementById('recordUserSave').setAttribute('onclick','saveUserEdit('+idx+')');openModal('userEditModal');
+}
+function saveUserEdit(idx){
+  const users=getUsers();const u=users[idx];u.name=document.getElementById('u_name').value.trim();
+  const np=document.getElementById('u_pwd').value;if(np)u.pwd=np;if(!u.permissions)u.permissions={};
+  MODULES.forEach(m=>u.permissions[m]={view:false,edit:false});
+  document.querySelectorAll('.u_view').forEach(cb=>{if(cb.checked)u.permissions[cb.dataset.module].view=true;});
+  document.querySelectorAll('.u_edit').forEach(cb=>{if(cb.checked)u.permissions[cb.dataset.module].edit=true;});
+  saveUsers(users);
+  if(u.id===currentUser.id){currentUser=u;renderSidebarPermStatus();document.getElementById('userName').textContent=u.name+' ('+u.id+')';}
+  closeModal('userEditModal');renderPermManage();updatePendingBadge();alert('修改成功');
+}
+function deleteUser(idx){const users=getUsers();if(users[idx].id==='admin'){alert('不能注销管理员');return;}if(!confirm('确认注销 '+users[idx].id+' ？'))return;users.splice(idx,1);saveUsers(users);renderPermManage();}
+
+/* ==================== ★★★ CSV 导入功能 ★★★ ==================== */
+
+/** 下载 CSV 导入模板 */
+function downloadCsvTemplate(pageId){
+  const meta=PAGE_FIELDS[pageId];
+  const fNames=fieldNames(pageId);
+  let headers=fNames.slice();
+  // 替换 photo 类型字段为占位说明
+  const headerRow=headers.map(f=>{
+    if(meta.fields[f]==='photo')return f+'(图片不可导入)';
+    return f;
+  });
+  // 添加 2 行示例数据
+  const example1=fNames.map(f=>{
+    if(meta.fields[f]==='photo')return '';
+    if(meta.fields[f]==='date')return '2026-01-01';
+    if(pageId==='info'){
+      if(f==='治具编号')return 'ZJ001';
+      if(f==='治具型号')return '型号A';
+      if(f==='治具岗位')return '岗位1';
+      if(f==='货位')return 'A-01';
+      if(f==='治具状态')return '在库';
+    }
+    if(pageId==='arrival'){
+      if(f==='料号')return 'L001';
+      if(f==='型号')return 'XH001';
+      if(f==='物料描述')return '示例治具';
+      if(f==='数量')return '10';
+      if(f==='货位')return 'B-02';
+    }
+    if(pageId==='scrap'){
+      if(f==='治具编号')return 'ZJ001';
+      if(f==='治具型号')return '型号A';
+      if(f==='治具岗位')return '岗位1';
+      if(f==='货位')return 'A-01';
+      if(f==='报废原因')return '磨损';
+      if(f==='确认人')return '张三';
+    }
+    return '示例值';
+  });
+  const rows=[headerRow,example1];
+  function esc(v){v=v==null?'':String(v);if(/[",\n]/.test(v))return '"'+v.replace(/"/g,'""')+'"';return v;}
+  const csv='\ufeff'+rows.map(r=>r.map(esc).join(',')).join('\r\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');
+  a.href=url;a.download=meta.title+'_导入模板.csv';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+}
+
+/** 解析 CSV 文本为二维数组 */
+function parseCsv(text){
+  const rows=[];let cur=[];let field='';let inQuotes=false;
+  text=text.replace(/^\ufeff/,''); // 去掉 BOM
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(inQuotes){
+      if(c==='"'){
+        if(text[i+1]==='"'){field+='"';i++;}
+        else{inQuotes=false;}
+      }else{field+=c;}
+    }else{
+      if(c==='"'){inQuotes=true;}
+      else if(c===','){cur.push(field);field='';}
+      else if(c==='\r'){/* skip */}
+      else if(c==='\n'){cur.push(field);rows.push(cur);cur=[];field='';}
+      else{field+=c;}
+    }
+  }
+  if(field||cur.length>0){cur.push(field);rows.push(cur);}
+  // 去掉全空行
+  return rows.filter(r=>r.some(c=>c&&c.trim()!==''));
+}
+
+/** 处理文件上传 */
+function handleImportFile(event,pageId){
+  const file=event.target.files[0];
+  if(!file)return;
+  if(!file.name.toLowerCase().endsWith('.csv')){alert('请选择 .csv 格式的文件');event.target.value='';return;}
+  const reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      const text=e.target.result;
+      const rows=parseCsv(text);
+      if(rows.length<2){alert('CSV 文件内容为空或格式不正确（至少需要表头和一行数据）');return;}
+      confirmImport(rows,pageId);
+    }catch(err){
+      alert('解析 CSV 失败：'+err.message);
+    }
+  };
+  reader.readAsText(file,'UTF-8');
+  event.target.value=''; // 重置 file input
+}
+
+/** 预览并确认导入 */
+function confirmImport(rows,pageId){
+  const meta=PAGE_FIELDS[pageId];
+  const fNames=fieldNames(pageId);
+  const headers=rows[0].map(h=>h.trim());
+  const dataRows=rows.slice(1);
+  // 校验表头匹配
+  const missing=[];fNames.forEach(f=>{if(!headers.includes(f)&&meta.fields[f]!=='photo')missing.push(f);});
+  if(missing.length>0){
+    if(!confirm('⚠️ CSV 表头与系统字段不完全匹配。\n缺失字段：'+missing.join('、')+'\n是否继续导入（将跳过缺失列）？'))return;
+  }
+  // 构建导入预览
+  let html='<h3>📊 导入预览（'+meta.title+'）</h3>';
+  html+='<p style="font-size:13px;color:#666;margin-bottom:10px;">识别到 '+dataRows.length+' 行数据（图片列将被跳过，需后续手动上传）</p>';
+  html+='<div style="max-height:400px;overflow:auto;border:1px solid #ddd;border-radius:6px;">';
+  html+='<table style="width:100%;border-collapse:collapse;font-size:12px;">';
+  html+='<thead style="background:#5a6fc8;color:#fff;position:sticky;top:0;"><tr>';
+  headers.forEach(h=>html+='<th style="padding:6px 8px;text-align:left;">'+h+'</th>');
+  html+='</tr></thead><tbody>';
+  dataRows.slice(0,20).forEach(row=>{
+    html+='<tr>';
+    row.forEach(c=>html+='<td style="padding:4px 8px;border-bottom:1px solid #eee;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+c+'</td>');
+    html+='</tr>';
+  });
+  if(dataRows.length>20)html+='<tr><td colspan="'+headers.length+'" style="text-align:center;color:#999;padding:8px;">...还有 '+(dataRows.length-20)+' 行</td></tr>';
+  html+='</tbody></table></div>';
+  html+='<div style="margin-top:15px;display:flex;gap:10px;">';
+  html+='<button class="btn btn-small" style="width:auto;" onclick="doImportCsv('+JSON.stringify(JSON.stringify(rows))+',\''+pageId+'\')">✅ 确认导入 '+dataRows.length+' 条</button>';
+  html+='<button class="btn btn-small btn-secondary" style="width:auto;" onclick="document.getElementById(\'importPreviewModal\').classList.remove(\'show\')">取消</button>';
+  html+='</div>';
+  // 复用 batchModal 做预览弹窗？不，用一个简单的弹窗
+  let modal=document.getElementById('importPreviewModal');
+  if(!modal){
+    modal=document.createElement('div');
+    modal.id='importPreviewModal';
+    modal.className='modal-mask';
+    modal.innerHTML='<div class="modal"></div>';
+    document.body.appendChild(modal);
+    modal.addEventListener('click',function(e){if(e.target===modal)modal.classList.remove('show');});
+  }
+  modal.querySelector('.modal').innerHTML=html;
+  modal.classList.add('show');
+}
+
+/** 执行实际导入 */
+function doImportCsv(rowsJson,pageId){
+  const rows=JSON.parse(rowsJson);
+  const meta=PAGE_FIELDS[pageId];
+  const fNames=fieldNames(pageId);
+  const headers=rows[0].map(h=>h.trim());
+  const dataRows=rows.slice(1);
+  // 建立表头到索引的映射
+  const colMap={};headers.forEach((h,i)=>colMap[h]=i);
+  const records=getRecords();const list=records[pageId];
+  let count=0,newRows=[],skipCount=0;
+  dataRows.forEach(row=>{
+    const obj={};
+    let hasData=false;
+    fNames.forEach(f=>{
+      const colIdx=colMap[f];
+      let val='';
+      if(colIdx!==undefined){val=(row[colIdx]||'').trim();if(val)hasData=true;}
+      // photo 字段跳过，不导入
+      if(meta.fields[f]==='photo'){obj[f]='';}
+      else{obj[f]=val;}
+    });
+    if(!hasData){skipCount++;return;} // 跳过空行
+    obj.opUser=currentUser.id;obj.opTime=nowTime();
+    list.push(obj);count++;newRows.push(obj);
+  });
+  saveRecords(records);
+  document.getElementById('importPreviewModal').classList.remove('show');
+  closeModal('batchModal');renderRecordTable(pageId);
+  alert('✅ 成功导入 '+count+' 条记录'+(skipCount>0?'\n已跳过 '+skipCount+' 行空数据':''));
+}
+
+document.addEventListener('click',function(e){if(e.target.classList.contains('modal-mask'))e.target.classList.remove('show');});
+</script>
+</body>
+</html>
